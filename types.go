@@ -184,6 +184,15 @@ type TestCase struct {
 	AssertionSourceLines [][]int `json:"-" yaml:"-"` // [stepIdx][assertIdx] -> line number
 }
 
+// displayName returns the testcase name as written in the testsuite.
+// Name is slugified because it is used as a variable prefix, so it must not be shown to users.
+func (tc TestCase) displayName() string {
+	if tc.originalName != "" {
+		return tc.originalName
+	}
+	return tc.Name
+}
+
 type TestStepResult struct {
 	Name              string            `json:"name"`
 	Errors            []Failure         `json:"errors"`

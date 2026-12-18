@@ -106,7 +106,7 @@ func (v *Venom) runTestCases(ctx context.Context, ts *TestSuite) {
 	for i := range ts.TestCases {
 		tc := &ts.TestCases[i]
 		tc.IsEvaluated = true
-		v.Print(" \t• %s", tc.Name)
+		v.Print(" \t• %s", tc.displayName())
 		var hasFailure bool
 		var hasRanged bool
 		hasSkipped := len(tc.Skipped) > 0
