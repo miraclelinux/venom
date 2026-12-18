@@ -54,6 +54,17 @@ func (v *Venom) CleanUpSecrets(testSuite TestSuite) TestSuite {
 	return testSuite
 }
 
+// withDisplayNames returns a copy of tcs whose Name is the name written in the testsuite,
+// so every report format shows the same name. The slug stays in v.Tests for variable prefixes.
+func withDisplayNames(tcs []TestCase) []TestCase {
+	out := make([]TestCase, len(tcs))
+	for i, tc := range tcs {
+		tc.Name = tc.displayName()
+		out[i] = tc
+	}
+	return out
+}
+
 // OutputResult output result to sdtout, files...
 func (v *Venom) OutputResult() error {
 	if v.OutputDir == "" {
@@ -69,6 +80,7 @@ func (v *Venom) OutputResult() error {
 		}
 		v.Tests.TestSuites[i].TestCases = tcFiltered
 		ts := v.CleanUpSecrets(v.Tests.TestSuites[i])
+		ts.TestCases = withDisplayNames(ts.TestCases)
 		cleanedTs = append(cleanedTs, ts)
 
 		testsResult := &Tests{
@@ -144,6 +156,9 @@ func (v *Venom) OutputResult() error {
 	return nil
 }
 
+// tapNameEscaper keeps names from breaking TAP lines: "#" starts a directive (TAP 13), newlines end the line.
+var tapNameEscaper = strings.NewReplacer("\\", "\\\\", "#", "\\#", "\r", " ", "\n", " ")
+
 func outputTapFormat(tests Tests) ([]byte, error) {
 	tapValue := tap.New()
 	buf := new(bytes.Buffer)
@@ -152,7 +167,7 @@ func outputTapFormat(tests Tests) ([]byte, error) {
 	for _, ts := range tests.TestSuites {
 		for _, tc := range ts.TestCases {
 			total++
-			name := ts.Name + " / " + tc.Name
+			name := tapNameEscaper.Replace(ts.Name + " / " + tc.displayName())
 			if len(tc.Skipped) > 0 {
 				tapValue.Skip(1, name)
 				continue
@@ -214,7 +229,7 @@ func outputXMLFormat(tests Tests, verbose int) ([]byte, error) {
 			tcXML := TestCaseXML{
 				Classname: ts.Filename,
 				Errors:    failuresXML,
-				Name:      tc.Name,
+				Name:      tc.displayName(),
 				Skipped:   tc.Skipped,
 				Systemout: systemout,
 				Systemerr: systemerr,
